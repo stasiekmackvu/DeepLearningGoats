@@ -1,0 +1,6 @@
+cat > requirements.txt << 'EOF'
+# Python 3.11 recommended
+torch
+tqdm
+numpy<2
+EOF
