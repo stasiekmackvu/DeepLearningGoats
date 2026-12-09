@@ -6,15 +6,9 @@ from typing import List
 
 BATCH_SIZE = 10
 
-(x_train, y_train), (x_val, y_val), (i2w, w2i), numcls = load_imdb(final=False)
+# the datasets are now being loaded in the training file
 
-print([i2w[w] for w in x_train[141]])
-
-print(w2i[".pad"])
-
-def padding(batch: List[List[int]]) -> torch.Tensor:
-    pad_idx = w2i[".pad"]
-
+def padding(batch: List[List[int]], pad_idx) -> torch.Tensor:
     max_length = max(len(seq) for seq in batch)
 
     padded_batch = []
@@ -29,10 +23,24 @@ class BaselineModel(nn.Module):
     """
     the simplest sequence-to-sequence model: a linear layer applied to each token in the sequence separately.
     """
-    def __init__(self, vocab_size: int, numcls: int, emb_dim: int = 300) -> None:
+    def __init__(self, vocab_size: int, numcls: int, emb_dim: int = 300, pooling:str = "mean") -> None:
         super().__init__()
         self.embedding = nn.Embedding(vocab_size, emb_dim)
         self.linear = nn.Linear(emb_dim, numcls)
+        self.pooling = pooling
 
     def forward(self, x: Tensor) -> Tensor:
         x = self.embedding(x)       # shape: 
+        
+        if self.pooling == "mean":
+            x = x.mean(dim=1)       # apply mean pooling along the time dimension (dim=1)
+        elif self.pooling == "max":
+            x = x.max(dim=1).values      # apply max pooling along the time dimension (dim=1)
+        elif self.pooling == "select":
+            x = x[:,0,:]               # slice out and use the first vector along the time dimension, drop the rest
+        else:
+            print(f"[Baseline Model] unsupported pooling parameter used:{self.pooling}")
+            return None
+        
+        x = self.linear(x)
+        return x
