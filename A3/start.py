@@ -3,6 +3,7 @@ from torch import nn, Tensor
 import torch 
 import torchvision
 from typing import List
+import math
 
 BATCH_SIZE = 10
 
@@ -81,3 +82,43 @@ class SelfAttentionModel(nn.Module):
         
         x = self.linear(x)
         return x
+
+
+### Q6
+class UP_SelfAttention(nn.Module): 
+    """
+    Self attention module with bells and whistles
+    """
+    def __init__(self, emb: int, heads: int =6):
+        super().__init__()
+        self.emb = emb
+        self.heads = heads
+
+        self.tokeys     = nn.Linear(emb, emb, bias=False)
+        self.toqueries  = nn.Linear(emb, emb, bias=False)
+        self.tovalues   = nn.Linear(emb, emb, bias=False)
+        self.unifyheads = nn.Linear(emb, emb)
+
+    def forward(self, x: Tensor) -> Tensor:
+        batch, time, emb = x.size()
+        h = self.heads
+        hemb = emb // h
+
+        keys    = self.tokeys(x)        # (batch, time, emb)
+        queries = self.toqueries(x)
+        values  = self.tovalues(x)
+
+        #reshape k, q and v to (batch, time, hemb, k)
+        #reorder k, q and v's dims to (batch, k, time, hemb)
+        keys = keys.reshape(batch, time, hemb, h).permute(0, 3, 1, 2)
+        queries = queries.view(batch, time, hemb, h).permute(0, 3, 1, 2)
+        values  = values.view(batch, time, hemb, h).permute(0, 3, 1, 2)
+
+        #y <- compute the SA weights from dimensions 3 and 4 (or -2 and -1) of x
+        raw_w = queries @ keys.transpose(-2, -1) 
+
+        y = torch.softmax(raw_w, dim=-1)
+        assert y.size() == (batch, k, time, time)
+
+x = torch.randn(2, 5, 12)
+UP_SelfAttention(12, heads=6)(x)   # should run without errors (it returns None for now)
