@@ -1,4 +1,4 @@
-cat > requirements.txt << 'EOF'
+#cat > requirements.txt << 'EOF'
 # Python 3.11 recommended
 torch
 tqdm

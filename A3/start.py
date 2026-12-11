@@ -1,7 +1,7 @@
 from petercode import load_imdb, load_imdb_synth , load_xor
 from torch import nn, Tensor 
 import torch 
-import torchvision
+#import torchvision
 from typing import List
 import math
 
@@ -58,11 +58,14 @@ class SelfAttentionModel(nn.Module):
     """
     self-attention model built on the baseline model.
     """
-    def __init__(self, vocab_size: int, numcls: int, emb_dim: int = 300, pooling:str = "max") -> None: # default to max pooling as stated in question 4
+    def __init__(self, vocab_size: int, numcls: int, emb_dim: int = 300, pooling:str = "max", mode: str = "normal", heads: int = 6) -> None: # default to max pooling as stated in question 4
         super().__init__()
         self.embedding = nn.Embedding(vocab_size, emb_dim)
         self.linear = nn.Linear(emb_dim, numcls)
         self.pooling = pooling
+        self.mode = mode
+        if mode == "UP":
+            self.up_attn = UP_SelfAttention(emb=emb_dim, heads=heads)
 
     def forward(self, x: Tensor) -> Tensor:
         x = self.embedding(x)
@@ -115,10 +118,25 @@ class UP_SelfAttention(nn.Module):
         values  = values.view(batch, time, hemb, h).permute(0, 3, 1, 2)
 
         #y <- compute the SA weights from dimensions 3 and 4 (or -2 and -1) of x
-        raw_w = queries @ keys.transpose(-2, -1) 
+        raw_w = queries @ keys.transpose(-2, -1) / math.sqrt(hemb) 
 
         y = torch.softmax(raw_w, dim=-1)
-        assert y.size() == (batch, k, time, time)
+        assert y.size() == (batch, h, time, time)
 
-x = torch.randn(2, 5, 12)
-UP_SelfAttention(12, heads=6)(x)   # should run without errors (it returns None for now)
+        z = y @ values
+        assert z.size() == (batch, h ,time, hemb)
+
+        #reordering z to (batch, time , hemb, h) and rehsaping it to (batch, time ,emb)
+        z = z.permute(0, 2, 3, 1).contiguous().view(batch, time, emb)
+
+        return self.unifyheads(z)
+
+#x = torch.randn(2, 5, 12)
+#UP_SelfAttention(12, heads=6)(x)   # should run without errors (it returns None for now)
+
+x = torch.randn(2, 5, 300)
+
+out = UP_SelfAttention(emb=300, heads=6)(x)
+assert out.shape == (2, 5, 300)
+out.sum().backward()
+print(out.shape)
