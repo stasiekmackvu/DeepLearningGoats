@@ -58,21 +58,30 @@ class SelfAttentionModel(nn.Module):
     """
     self-attention model built on the baseline model.
     """
-    def __init__(self, vocab_size: int, numcls: int, emb_dim: int = 300, pooling:str = "max", mode: str = "normal", heads: int = 6) -> None: # default to max pooling as stated in question 4
+    def __init__(self, vocab_size: int, numcls: int, emb_dim: int = 300, pooling:str = "max", heads: int = 6,use_pos_emb: bool = False,
+        max_len: int = 256,) -> None: # default to max pooling as stated in question 4
         super().__init__()
         self.embedding = nn.Embedding(vocab_size, emb_dim)
         self.linear = nn.Linear(emb_dim, numcls)
         self.pooling = pooling
-        self.mode = mode
-        if mode == "UP":
-            self.up_attn = UP_SelfAttention(emb=emb_dim, heads=heads)
+        self.use_pos_emb = use_pos_emb
+
+        if use_pos_emb:
+            self.pos_embedding = nn.Embedding(max_len, emb_dim)
+
 
     def forward(self, x: Tensor) -> Tensor:
+        batch, time = x.size() #needs to unpack time for pos_embeddings
         x = self.embedding(x)
+
+        if self.use_pos_emb:
+            positions = torch.arange(time, device=x.device)  # (time,) [0, 1, ..., time - 1] build a 1D tensor of positional indices so pos_embedding knows where each vector is
+            x = x + self.pos_embedding(positions)            # broadcasts to (batch, time, emb)
+
         A = x @ (x.transpose(1,2)) # self-attention: embedding matrix multiplied by its transpose
         A = torch.softmax(A, dim=-1) # self-attention: softmax the weight matrix
         x = A @ x # self-attention: multiply the original embedding matrix by the attention matrix we just computed
-        
+
         if self.pooling == "mean":
             x = x.mean(dim=1)       # apply mean pooling along the time dimension (dim=1)
         elif self.pooling == "max":
