@@ -1,6 +1,5 @@
 import torch
 from torch import Tensor, nn
-from start import TransformerBlock
 import math
 
 from petercode import load_toy
@@ -60,7 +59,7 @@ class TransformerBlock(nn.Module):
         super().__init__()
         self.emb_dim = emb_dim
         self.heads = heads
-        self.attention = x2UP_SelfAttention(emb=emb_dim, heads=heads, mask=True)
+        self.attention = x2UP_SelfAttention(emb=emb_dim, heads=heads, mask=mask)
 
         self.Normal1 = nn.LayerNorm(emb_dim)
         self.Normal2 = nn.LayerNorm(emb_dim)
@@ -110,3 +109,24 @@ class AutoregressiveModel(nn.Module):
         x = self.linear(x)
 
         return x
+
+    
+if __name__ == "__main__":
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    (train_data, test_data), (i2c, c2i) = load_toy(final=False)
+
+    train_data = train_data.to(dtype=torch.long, device=device)
+    test_data  = test_data.to(dtype=torch.long, device=device)
+
+    vocab_size = len(i2c)
+    batch_size = 32
+    L = 256
+
+    with torch.no_grad():
+        batch = sample_batch(train_data, batch_size=batch_size, length=L + 1)
+
+    model = AutoregressiveModel(vocab_size=vocab_size, max_len=L)
+    optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
+
+
+    
