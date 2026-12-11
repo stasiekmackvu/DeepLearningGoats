@@ -83,7 +83,6 @@ class TransformerBlock(nn.Module):
 
 
 class AutoregressiveModel(nn.Module):
-    def __init__(self, vocab_size:int, heads:int=6, emb_dim:int=300, max_len=256):
         super().__init__()
         self.emb_dim = emb_dim
         self.heads = heads
