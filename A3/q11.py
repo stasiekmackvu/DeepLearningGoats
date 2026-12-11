@@ -89,7 +89,6 @@ class AutoregressiveModel(nn.Module):
         self.heads = heads
         self.max_len = max_len
         self.embedding = nn.Embedding(vocab_size,emb_dim)
-
         
         self.TransformerBlock1 = TransformerBlock(emb_dim,heads, mask=True)
         self.TransformerBlock2 = TransformerBlock(emb_dim,heads, mask=True)
@@ -112,7 +111,6 @@ class AutoregressiveModel(nn.Module):
 
         return x
 
-<<<<<<< Updated upstream
     
 if __name__ == "__main__":
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -130,8 +128,6 @@ if __name__ == "__main__":
 
     model = AutoregressiveModel(vocab_size=vocab_size, max_len=L)
     optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
-=======
->>>>>>> Stashed changes
 
 
     
