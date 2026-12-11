@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+imdb.word.pkl.gz
+.DS_Store
