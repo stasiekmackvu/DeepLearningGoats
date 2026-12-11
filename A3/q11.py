@@ -105,28 +105,14 @@ class AutoregressiveModel(nn.Module):
         positions = torch.arange(time,device=x.device)
         x = x + self.pos_embeddings(positions)
 
-        x = self.TransformerBlocks
+        for block in self.TransformerBlocks:
+            x = block(x)
         x = self.linear(x)
 
         return x
 
     
-if __name__ == "__main__":
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    (train_data, test_data), (i2c, c2i) = load_toy(final=False)
 
-    train_data = train_data.to(dtype=torch.long, device=device)
-    test_data  = test_data.to(dtype=torch.long, device=device)
-
-    vocab_size = len(i2c)
-    batch_size = 32
-    L = 256
-
-    with torch.no_grad():
-        batch = sample_batch(train_data, batch_size=batch_size, length=L + 1)
-
-    model = AutoregressiveModel(vocab_size=vocab_size, max_len=L)
-    optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
 
 
     
