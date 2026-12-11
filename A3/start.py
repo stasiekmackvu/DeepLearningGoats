@@ -140,6 +140,64 @@ class UP_SelfAttention(nn.Module):
 
         return self.unifyheads(z)
 
+### Question 9 ###
+class TransformerBlock(nn.Module):
+    def __init__(self, emb_dim, heads):
+        super().__init__()
+        self.emb_dim = emb_dim
+        self.heads = heads
+        self.attention = UP_SelfAttention(emb=emb_dim, heads=heads)
+
+        self.Normal1 = nn.LayerNorm(emb_dim)
+        self.Normal2 = nn.LayerNorm(emb_dim)
+        self.Linear1 = nn.Linear(emb_dim, 4 * emb_dim)
+        self.ReLU = nn.ReLU()
+        self.Linear2 = nn.Linear(4 * emb_dim, emb_dim)
+        
+        self.dropout = nn.Dropout(p=0.1)
+
+    def forward(self, x: Tensor) -> Tensor:
+        y = self.Normal1(x)     # Apply first layer normalisation
+        y = self.attention(y)   # Apply self-attention that we made :)
+        x = x + self.dropout(y) # Apply dropout with probability of 10% and add residula connection
+
+        y = self.Normal2(x)     # Apply second layer normalisation
+        y = self.Linear1(y)     # Expand from emb_dim to 4*emb_dim
+        y = self.ReLU(y)        # Introduce non-linearity with ReLU           
+        y = self.Linear2(y)     # Project back to emb_dim
+
+        return x + self.dropout(y)
+
+### Question 9 ###
+class TransformerModel(nn.Module):
+    def __init__(self, vocab_size:int, numcls:int, heads:int=6, emb_dim:int=300, max_len=256):
+        super().__init__()
+        self.emb_dim = emb_dim
+        self.heads = heads
+        self.embedding = nn.Embedding(vocab_size,emb_dim)
+
+        self.TransformerBlock1 = TransformerBlock(emb_dim,heads)
+        self.TransformerBlock2 = TransformerBlock(emb_dim,heads)
+        self.TransformerBlock3 = TransformerBlock(emb_dim,heads)
+        
+        self.linear = nn.Linear(emb_dim,numcls)
+        self.pos_embeddings = nn.Embedding(max_len, emb_dim)
+
+    def forward(self, x: Tensor) -> Tensor:
+        batch,time = x.size()
+
+        x = self.embedding(x)
+        positions = torch.arange(time,device=x.device)
+        x = x + self.pos_embeddings(positions)
+
+        x = self.TransformerBlock1(x)
+        x = self.TransformerBlock2(x)
+        x = self.TransformerBlock3(x)
+        x = x[:,0,:]
+        x = self.linear(x)
+
+        return x
+
 #x = torch.randn(2, 5, 12)
 #UP_SelfAttention(12, heads=6)(x)   # should run without errors (it returns None for now)
 
@@ -148,4 +206,4 @@ x = torch.randn(2, 5, 300)
 out = UP_SelfAttention(emb=300, heads=6)(x)
 assert out.shape == (2, 5, 300)
 out.sum().backward()
-print(out.shape)
+#print(out.shape) # old debug statement, remove comment if you still need it 
