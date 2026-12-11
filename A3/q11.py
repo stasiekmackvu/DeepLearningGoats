@@ -90,9 +90,10 @@ class AutoregressiveModel(nn.Module):
         self.max_len = max_len
         self.embedding = nn.Embedding(vocab_size,emb_dim)
         
-        self.TransformerBlock1 = TransformerBlock(emb_dim,heads, mask=True)
-        self.TransformerBlock2 = TransformerBlock(emb_dim,heads, mask=True)
-        self.TransformerBlock3 = TransformerBlock(emb_dim,heads, mask=True)
+        self.TransformerBlocks = nn.ModuleList()
+
+        for _ in range(num_blocks):
+             self.TransformerBlocks.append(TransformerBlock(emb_dim, heads, mask=True))
         
         self.linear = nn.Linear(emb_dim, vocab_size)
         self.pos_embeddings = nn.Embedding(max_len, emb_dim)
@@ -104,9 +105,7 @@ class AutoregressiveModel(nn.Module):
         positions = torch.arange(time,device=x.device)
         x = x + self.pos_embeddings(positions)
 
-        x = self.TransformerBlock1(x)
-        x = self.TransformerBlock2(x)
-        x = self.TransformerBlock3(x)
+        x = self.TransformerBlocks
         x = self.linear(x)
 
         return x
