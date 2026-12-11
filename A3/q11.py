@@ -83,11 +83,14 @@ class TransformerBlock(nn.Module):
 
 
 class AutoregressiveModel(nn.Module):
+    def __init__(self, vocab_size:int, heads:int=6, emb_dim:int=300, max_len=256, num_blocks: int = 3):
         super().__init__()
         self.emb_dim = emb_dim
         self.heads = heads
+        self.max_len = max_len
         self.embedding = nn.Embedding(vocab_size,emb_dim)
 
+        
         self.TransformerBlock1 = TransformerBlock(emb_dim,heads, mask=True)
         self.TransformerBlock2 = TransformerBlock(emb_dim,heads, mask=True)
         self.TransformerBlock3 = TransformerBlock(emb_dim,heads, mask=True)
@@ -109,6 +112,7 @@ class AutoregressiveModel(nn.Module):
 
         return x
 
+<<<<<<< Updated upstream
     
 if __name__ == "__main__":
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -126,6 +130,8 @@ if __name__ == "__main__":
 
     model = AutoregressiveModel(vocab_size=vocab_size, max_len=L)
     optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
+=======
+>>>>>>> Stashed changes
 
 
     
