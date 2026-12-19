@@ -1,6 +1,6 @@
 # DeepLearningGoats
 
-## Setup
+## Setup for A3
 
 Install the project's dependencies with the requirements file, not by installing packages one at a time. From the project folder, run:
 
