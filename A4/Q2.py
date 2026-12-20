@@ -3,10 +3,10 @@ from torch import nn
 from torch import Tensor
 
 class Encoder(nn.Module):
-    def __init__(self, latent_dim=20, hidden_dim=256):
+    def __init__(self, latent_dim=20, hidden_dim=256, input_dim: int = 28 * 28):
         super().__init__()
 
-        self.linear1 = nn.Linear(784,hidden_dim)
+        self.linear1 = nn.Linear(input_dim,hidden_dim)
         self.relu = nn.ReLU()
         self.linear_mu = nn.Linear(hidden_dim,latent_dim)
         self.linear_logvar = nn.Linear(hidden_dim,latent_dim)
