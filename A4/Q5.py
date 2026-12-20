@@ -13,6 +13,12 @@ class VAE(nn.Module):
         self.encoder = Encoder(latent_dim=latent_dim)
         self.decoder = Decoder(latent_dim=latent_dim, dist_type=dist_type)
         self.latent_dim = latent_dim
+        if mu_p is None:
+            mu_p = torch.zeros(latent_dim)
+        if Sigma_p is None:
+            Sigma_p = torch.eye(latent_dim)
+        self.register_buffer("mu_p", mu_p.float())
+        self.register_buffer("L_p", torch.linalg.cholesky(Sigma_p.float()))
 
     def forward(self, x):
         mu, logvar = self.encoder(x)      
@@ -22,8 +28,10 @@ class VAE(nn.Module):
 
     @torch.no_grad()
     def sample(self, n):
-        z = torch.randn(n, self.latent_dim, device=next(self.parameters()).device)
-        return self.decoder(z).sample()             
+        device = next(self.parameters()).device
+        eps = torch.randn(n, self.latent_dim, device=device)
+        z = self.mu_p + eps @ self.L_p.T
+        return self.decoder(z).sample()           
     
 if __name__ == "__main__":
     vae = VAE(latent_dim=20)

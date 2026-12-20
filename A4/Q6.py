@@ -9,10 +9,12 @@ from Q4 import sample, kl
 from Q5 import VAE
 
 def elbo_loss(x, probs, mu, logvar):
-    rec = -log_bernoulli(x, probs, reduction='sum', dim=(1, 2, 3))  
-    kl_div = kl(mu, logvar)                                        
+    rec = -log_bernoulli(x, probs.probs, reduction='sum', dim=(1, 2, 3))
+    kl_div = kl(mu, logvar)
     loss = (rec + kl_div).mean()
     return loss, rec.mean(), kl_div.mean()
+
+
 
 def train(model, train_loader, val_loader, epochs=20, lr=1e-3, device='cpu'):
     model.to(device)
